@@ -25,8 +25,13 @@ export async function analyzeFilesDataFlow(files: string[], root: string): Promi
   const nodeMap = new Map<string, DataFlowNode>();
   const edges: DataFlowEdge[] = [];
 
+  function getDfId(filePath: string): string {
+    if (filePath === 'API' || filePath === 'BROWSER') return filePath;
+    return getDfId(filePath);
+  }
+
   function ensureNode(filePath: string, name?: string): DataFlowNode {
-    const id = getNodeId(filePath);
+    const id = getDfId(filePath);
     if (!nodeMap.has(id)) {
       nodeMap.set(id, {
         id,
@@ -139,8 +144,8 @@ export async function analyzeFilesDataFlow(files: string[], root: string): Promi
     ensureNode(e.source);
     ensureNode(targetPath);
     edges.push({
-      source: getNodeId(e.source),
-      target: getNodeId(targetPath),
+      source: getDfId(e.source),
+      target: getDfId(targetPath),
       value: e.value,
       des: e.des,
       relation: e.relation,
@@ -170,8 +175,8 @@ export async function analyzeFilesDataFlow(files: string[], root: string): Promi
     ensureNode(sourcePath);
     ensureNode(targetPathResolved);
     edges.push({
-      source: getNodeId(sourcePath),
-      target: getNodeId(targetPathResolved),
+      source: getDfId(sourcePath),
+      target: getDfId(targetPathResolved),
       value: e.value,
       des: e.des,
       relation: e.relation,
@@ -194,8 +199,8 @@ export async function analyzeFilesDataFlow(files: string[], root: string): Promi
       ensureNode(childFile);
       ensureNode(parentFile);
       edges.push({
-        source: getNodeId(childFile),
-        target: getNodeId(parentFile),
+        source: getDfId(childFile),
+        target: getDfId(parentFile),
         value: childMatch.value,
         des: parent.des,
         relation: 'emit',
@@ -229,8 +234,8 @@ export async function analyzeFilesDataFlow(files: string[], root: string): Promi
       ensureNode(foundProvider);
       ensureNode(injectFile);
       edges.push({
-        source: getNodeId(foundProvider),
-        target: getNodeId(injectFile),
+        source: getDfId(foundProvider),
+        target: getDfId(injectFile),
         value: key,
         des: key,
         relation: 'provide/inject',
@@ -249,8 +254,8 @@ export async function analyzeFilesDataFlow(files: string[], root: string): Promi
     ensureNode(e.source);
     ensureNode(storePath, store ? `Pinia:${store.storeId}` : e.target);
     edges.push({
-      source: getNodeId(e.source),
-      target: getNodeId(storePath),
+      source: getDfId(e.source),
+      target: getDfId(storePath),
       value: e.value,
       des: e.des,
       relation: e.relation,
@@ -268,8 +273,8 @@ export async function analyzeFilesDataFlow(files: string[], root: string): Promi
       ensureNode(storePath, 'Vuex');
       ensureNode(e.target);
       edges.push({
-        source: getNodeId(storePath),
-        target: getNodeId(e.target),
+        source: getDfId(storePath),
+        target: getDfId(e.target),
         value: e.value,
         des: e.des,
         relation: e.relation,
@@ -278,8 +283,8 @@ export async function analyzeFilesDataFlow(files: string[], root: string): Promi
       ensureNode(e.source);
       ensureNode(storePath, 'Vuex');
       edges.push({
-        source: getNodeId(e.source),
-        target: getNodeId(storePath),
+        source: getDfId(e.source),
+        target: getDfId(storePath),
         value: e.value,
         des: e.des,
         relation: e.relation,
@@ -288,14 +293,13 @@ export async function analyzeFilesDataFlow(files: string[], root: string): Promi
   }
 
   // ---- router edges ----
-  const browserId = 'BROWSER';
-  nodeMap.set(browserId, { id: browserId, name: 'BROWSER', path: 'BROWSER' });
+  ensureNode('BROWSER', 'BROWSER');
   for (const e of allRouter) {
     if (e.target === 'BROWSER') {
       ensureNode(e.source);
       edges.push({
-        source: getNodeId(e.source),
-        target: browserId,
+        source: getDfId(e.source),
+        target: 'BROWSER',
         value: e.value,
         des: e.des,
         relation: e.relation,
@@ -303,8 +307,8 @@ export async function analyzeFilesDataFlow(files: string[], root: string): Promi
     } else if (e.source === 'BROWSER') {
       ensureNode(e.target);
       edges.push({
-        source: browserId,
-        target: getNodeId(e.target),
+        source: 'BROWSER',
+        target: getDfId(e.target),
         value: e.value,
         des: e.des,
         relation: e.relation,
@@ -321,8 +325,8 @@ export async function analyzeFilesDataFlow(files: string[], root: string): Promi
       ensureNode(e.source);
       ensureNode(childPath);
       edges.push({
-        source: getNodeId(e.source),
-        target: getNodeId(childPath),
+        source: getDfId(e.source),
+        target: getDfId(childPath),
         value: e.value,
         des: e.des,
         relation: 'ref',
@@ -331,16 +335,15 @@ export async function analyzeFilesDataFlow(files: string[], root: string): Promi
   }
 
   // ---- api edges ----
-  const apiId = 'API';
-  nodeMap.set(apiId, { id: apiId, name: 'API', path: 'API' });
+  ensureNode('API', 'API');
   for (const e of allApi) {
-    const sourcePath = e.source === 'API' ? apiId : e.source;
-    const targetPath = e.target === 'API' ? apiId : e.target;
+    const sourcePath = e.source === 'API' ? 'API' : e.source;
+    const targetPath = e.target === 'API' ? 'API' : e.target;
     ensureNode(sourcePath);
     ensureNode(targetPath);
     edges.push({
-      source: getNodeId(sourcePath),
-      target: getNodeId(targetPath),
+      source: getDfId(sourcePath),
+      target: getDfId(targetPath),
       value: e.value,
       des: e.des,
       relation: e.relation,
